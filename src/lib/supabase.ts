@@ -58,3 +58,15 @@ export async function getFilteredSchools(
     return 'geminiRoute' in row ? { ...base, geminiRoute: row.geminiRoute } : base;
   }) as School[];
 }
+
+/** Whether a school with exactly this name and district is listed. */
+export async function schoolExists(school: string, district: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('schools')
+    .select('school')
+    .eq('school', school)
+    .eq('district', district)
+    .limit(1);
+  if (error) throw new Error(`School lookup failed: ${error.message}`);
+  return data.length > 0;
+}

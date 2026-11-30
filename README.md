@@ -28,3 +28,25 @@ ShiftEd is a web app that helps teachers find Kerala government higher secondary
 pnpm install
 pnpm run dev
 ```
+
+## Environment variables
+
+Set these in `.env.local` for local development and in Vercel for the live site.
+
+| Name | Visible in the browser? | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anon key. Protect the data with row-level security. |
+| `GEMINI_API_KEY` | **No** | Gemini key. Never add `NEXT_PUBLIC_` to its name. |
+| `GEMINI_MODEL` | No | Optional. Defaults to `gemini-3.5-flash-lite`. |
+| `GEMINI_REQUESTS_PER_MINUTE` | No | Optional limit for each server instance. Defaults to 15. |
+
+## Protecting the Gemini key
+
+The browser calls `POST /api/route`, and only the server talks to Gemini. The route accepts only
+schools listed in the database and allows 10 requests a minute per visitor.
+
+Those limits are counted separately on each server instance, so they aren't a hard cap. Also:
+
+1. Restrict the key to the Gemini API, and set a quota or spending limit in Google.
+2. Add a rate limit for `/api/route` in the Vercel Firewall.
