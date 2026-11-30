@@ -3,7 +3,8 @@
 import { SchoolSearchForm } from "@/components/SchoolSearchForm";
 import { SchoolCard } from "@/components/SchoolCard";
 import { getFilteredSchools, School } from "@/lib/supabase";
-import { getRouteForSchool, GeminiRoute } from "@/lib/gemini";
+import type { GeminiRoute } from "@/lib/gemini";
+import { getRouteForSchool } from "@/lib/routeClient";
 import { SortingDropdown, SortOption } from "@/components/SortingDropdown";
 import { KERALA_DISTRICTS } from "@/constants/districts";
 import { useState } from "react";
@@ -16,7 +17,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
 
   // Cache for Gemini routes
-  const geminiRouteCache: Record<string, GeminiRoute | null> = {};
+  const geminiRouteCache: Record<string, GeminiRoute> = {};
   // Load cache from localStorage if available
   if (typeof window !== 'undefined' && window.localStorage) {
     try {
@@ -50,7 +51,6 @@ export default function Home() {
     setLoading(true);
     setError(null);
     try {
-      console.log(selectedDistricts, post, userLocation, 'data for handling search')
       const schools = await getFilteredSchools(selectedDistricts, post);
       // Set loading state for each card
       setResults(schools.map(s => ({ ...s, routeLoading: true })));
@@ -59,12 +59,15 @@ export default function Home() {
       const tasks = schools.map((school) => {
         const key = `${userLocation}|${school.school}, ${school.district}, Kerala`;
         return async () => {
-          if (key in geminiRouteCache) {
+          // Older versions also saved failures as null. Skip those so they are retried.
+          if (geminiRouteCache[key]) {
             return geminiRouteCache[key];
           }
-          const route = await getRouteForSchool(userLocation, `${school.school}, ${school.district}, Kerala`);
-          geminiRouteCache[key] = route;
-          saveCache();
+          const route = await getRouteForSchool(userLocation, school.school, school.district);
+          if (route) {
+            geminiRouteCache[key] = route;
+            saveCache();
+          }
           return route;
         };
       });
@@ -76,7 +79,6 @@ export default function Home() {
         route: routes[idx],
         routeLoading: false
       }));
-      console.log(schoolsWithRoutes, 'schoolsWithRoutes')
       // Sort dynamically
       schoolsWithRoutes = sortSchools(schoolsWithRoutes, sortBy);
       setResults(schoolsWithRoutes);
